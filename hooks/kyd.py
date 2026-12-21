@@ -32,16 +32,16 @@ def snapshot():
         branch = os.fsdecode(git("symbolic-ref", "--quiet", "HEAD"))
         present = subprocess.run(["git", "show-ref", "--verify", "--quiet", branch])
         if head.returncode != 1 or present.returncode != 1:
-            raise SystemExit("Proctor could not verify the current commit.")
+            raise SystemExit("Know Your Diff could not verify the current commit.")
         parent = "unborn"
         base = git("hash-object", "-t", "tree", "-w", "--stdin").decode("ascii")
-    digest = hashlib.sha256(f"proctor-local-v1 {parent} {tree}".encode("ascii")).hexdigest()
+    digest = hashlib.sha256(f"kyd-v1 {parent} {tree}".encode("ascii")).hexdigest()
     return base, tree, digest
 
 
 def read_pass(path):
     if path.is_symlink() or (path.exists() and not path.is_file()):
-        raise SystemExit("Proctor requires a regular pass file in Git's private directory.")
+        raise SystemExit("Know Your Diff requires a regular pass file in Git's private directory.")
     try:
         with path.open("rb") as stream:
             return stream.read(128)
@@ -51,7 +51,7 @@ def read_pass(path):
 
 def save_pass(path, record):
     # Replace atomically, without dereferencing any existing destination link.
-    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".proctor-", delete=False) as out:
+    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".kyd-", delete=False) as out:
         temporary = Path(out.name)
         try:
             out.write(record)
@@ -87,20 +87,20 @@ def main():
         )
         return
 
-    marker = Path(os.fsdecode(git("rev-parse", "--absolute-git-dir"))) / "proctor-local.pass"
+    marker = Path(os.fsdecode(git("rev-parse", "--absolute-git-dir"))) / "kyd.pass"
     previous = read_pass(marker)
-    record = f"proctor-local-v1 {review_id}\n".encode("ascii")
+    record = f"kyd-v1 {review_id}\n".encode("ascii")
     if args.action == "pass":
         if args.review_id != review_id:
             raise SystemExit("HEAD or the staged files changed. Review the new snapshot first.")
-        if previous and not re.fullmatch(rb"proctor-local-v1 [0-9a-f]{64}\n", previous):
-            raise SystemExit("Proctor found an unfamiliar file at its pass location.")
+        if previous and not re.fullmatch(rb"kyd-v1 [0-9a-f]{64}\n", previous):
+            raise SystemExit("Know Your Diff found an unfamiliar file at its pass location.")
         save_pass(marker, record)
         print(f"Quiz passed for {review_id[:12]}.")
     elif previous != record:
         raise SystemExit(
-            "Proctor blocked this commit. Quiz the staged changes with $proctor-local "
-            "in Codex or /proctor-local in Claude Code, then retry. "
+            "Know Your Diff blocked this commit. Quiz the staged changes with $kyd "
+            "in Codex or /kyd in Claude Code, then retry. "
             "For a partial commit, stage exactly the intended files first."
         )
 
@@ -109,4 +109,4 @@ if __name__ == "__main__":
     try:
         main()
     except (OSError, subprocess.CalledProcessError) as error:
-        sys.exit(f"Proctor could not verify this snapshot. {error}")
+        sys.exit(f"Know Your Diff could not verify this snapshot. {error}")

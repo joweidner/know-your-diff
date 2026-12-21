@@ -11,14 +11,14 @@ import unittest
 SOURCE = Path(__file__).resolve().parents[1]
 
 
-class ProctorTest(unittest.TestCase):
+class KnowYourDiffTest(unittest.TestCase):
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         self.repo = Path(scratch.name).resolve() / "the developer's repo"
         self.repo.mkdir()
         self.hooks = self.repo / ".git/hooks"
-        self.marker = self.repo / ".git/proctor-local.pass"
+        self.marker = self.repo / ".git/kyd.pass"
         self.code = self.repo / "price.py"
         self.env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
         self.env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
@@ -36,7 +36,7 @@ class ProctorTest(unittest.TestCase):
         return self.run_cmd(sys.executable, "-I", SOURCE / "install.py", self.repo, *args, **kwargs)
 
     def quiz(self, *args, **kwargs):
-        return self.run_cmd(sys.executable, "-I", self.hooks / "proctor-local.py", *args, **kwargs)
+        return self.run_cmd(sys.executable, "-I", self.hooks / "kyd.py", *args, **kwargs)
 
     def stage(self, text):
         self.code.write_text(text)
@@ -52,12 +52,14 @@ class ProctorTest(unittest.TestCase):
         self.setup_quiz()
         self.stage("price = 7\n")
         self.code.write_text("price = 17\n")
-        self.assertIn("Proctor blocked", self.commit(fail=True))
+        blocked = self.commit(fail=True)
+        self.assertIn("Know Your Diff blocked", blocked)
+        self.assertIn("$kyd in Codex or /kyd in Claude Code", blocked)
         review = self.quiz("review")
         self.assertIn("+price = 7", review)
         self.assertNotIn("price = 17", review)
         self.quiz("pass", review.splitlines()[0].split()[-1])
-        self.assertIn("Proctor blocked", self.commit("-a", fail=True))
+        self.assertIn("Know Your Diff blocked", self.commit("-a", fail=True))
         self.commit()
         self.assertEqual(self.run_cmd("git", "show", "HEAD:price.py"), "price = 7\n")
         self.assertEqual(self.code.read_text(), "price = 17\n")
@@ -75,7 +77,7 @@ class ProctorTest(unittest.TestCase):
         self.quiz("pass", self.review_id())
         self.assertEqual(self.marker.stat().st_mode & 0o077, 0)
         self.stage("third\n")
-        self.assertIn("Proctor blocked", self.commit(fail=True))
+        self.assertIn("Know Your Diff blocked", self.commit(fail=True))
         self.quiz("pass", self.review_id())
         self.commit()
 
@@ -90,7 +92,7 @@ class ProctorTest(unittest.TestCase):
         self.commit("--allow-empty")
         self.run_cmd("git", "add", "--", self.code)
         self.assertNotEqual(old, self.review_id())
-        self.assertIn("Proctor blocked", self.commit(fail=True))
+        self.assertIn("Know Your Diff blocked", self.commit(fail=True))
 
     def test_install_is_local_repeatable_and_reversible(self):
         settings = self.repo / ".claude/settings.json"
@@ -102,7 +104,7 @@ class ProctorTest(unittest.TestCase):
         self.setup_quiz("--agent", "both")
         self.setup_quiz("--agent", "both")
         self.assertEqual(status, self.run_cmd("git", "status", "--porcelain", "--untracked-files=all"))
-        skills = [self.repo / d / "skills/proctor-local/SKILL.md" for d in (".claude", ".agents")]
+        skills = [self.repo / d / "skills/kyd/SKILL.md" for d in (".claude", ".agents")]
         self.assertTrue(all(path.is_file() for path in skills))
         self.stage("new\n")
         self.quiz("pass", self.review_id())
@@ -142,7 +144,7 @@ class ProctorTest(unittest.TestCase):
 
     def test_preserve_modified_installation(self):
         self.setup_quiz()
-        skill = self.repo / ".agents/skills/proctor-local/SKILL.md"
+        skill = self.repo / ".agents/skills/kyd/SKILL.md"
         skill.write_text("my edits")
         self.setup_quiz(fail=True)
         self.setup_quiz("--uninstall", fail=True)

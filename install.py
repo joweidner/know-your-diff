@@ -1,4 +1,4 @@
-"""Install or remove Proctor Local in one Git clone. Requires Python 3.9+."""
+"""Install or remove Know Your Diff in one Git clone. Requires Python 3.9+."""
 
 import argparse
 from pathlib import Path
@@ -10,9 +10,9 @@ import sys
 
 
 SOURCE = Path(__file__).resolve().parent
-SKILL = Path("skills/proctor-local")
+SKILL = Path("skills/kyd")
 AGENTS = {"codex": ".agents", "claude": ".claude"}
-IGNORE = b"# Proctor Local (private to this checkout)\n/.gitignore\n/SKILL.md\n"
+IGNORE = b"# Know Your Diff (private to this checkout)\n/.gitignore\n/SKILL.md\n"
 
 
 def git(*args):
@@ -53,7 +53,7 @@ def installed_files(root, common, agents, remove):
         targets[skill] = (SOURCE / SKILL / "SKILL.md").read_bytes()
 
     # Install the hook last so an interrupted setup cannot activate a missing helper.
-    for name in ("proctor-local.py", "pre-commit"):
+    for name in ("kyd.py", "pre-commit"):
         targets[common / "hooks" / name] = (SOURCE / "hooks" / name).read_bytes()
     for target, content in targets.items():
         check_path(target)
@@ -92,9 +92,9 @@ def install(targets):
 
 
 def uninstall(targets, git_dir):
-    marker = git_dir / "proctor-local.pass"
+    marker = git_dir / "kyd.pass"
     check_path(marker)
-    if marker.exists() and not re.fullmatch(rb"proctor-local-v1 [0-9a-f]{64}\n", marker.read_bytes()):
+    if marker.exists() and not re.fullmatch(rb"kyd-v1 [0-9a-f]{64}\n", marker.read_bytes()):
         raise SystemExit(f"Unexpected pass file: {marker}")
     for path in reversed(targets):
         path.unlink(missing_ok=True)
@@ -128,15 +128,15 @@ def main():
     targets = installed_files(root, common, agents, args.uninstall)
     if args.uninstall:
         uninstall(targets, git_dir)
-        print(f"Removed the Proctor Local hook and matching skill files from {root}.")
+        print(f"Removed the Know Your Diff hook and matching skill files from {root}.")
     else:
         install(targets)
-        print(f"Proctor Local is enabled for {root}.")
+        print(f"Know Your Diff is enabled for {root}.")
         print("Git shares the hook across linked worktrees. Skills live in this checkout.")
         if "codex" in agents:
-            print("Codex: $proctor-local")
+            print("Codex: $kyd")
         if "claude" in agents:
-            print("Claude Code: /proctor-local")
+            print("Claude Code: /kyd")
 
 
 if __name__ == "__main__":
