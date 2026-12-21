@@ -41,19 +41,6 @@ python3 -I install.py --uninstall "/path/to/your/repository"
 
 This removes the shared hook and helper, the current checkout's matching skill files and its pass. Run removal in any other linked checkout to clear its local copies. If you edited the installed files, the installer stops so you can preserve your edits.
 
-## Upgrade from Proctor Local
-
-For a project with the original `proctor-local` skill installed, use the original installer to remove it. From an up-to-date clone of Know Your Diff, run these commands with your project path.
-
-```sh
-previous_kyd="$(mktemp -d)"
-git archive 0762d7c | tar -xf - -C "$previous_kyd"
-python3 -I "$previous_kyd/install.py" --uninstall "/path/to/your/repository"
-python3 -I install.py "/path/to/your/repository"
-```
-
-Use the same `--agent` option you used before. For linked worktrees, remove the old skill from each checkout before installing Know Your Diff. The new installation starts with a fresh quiz.
-
 ## Verify the code
 
 Run `python3 -I tests/test_kyd.py -v` for integration tests in disposable Git repositories. The tests use local Git identities and never push.
